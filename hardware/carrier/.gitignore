@@ -1,0 +1,11 @@
+# Intermediate files of the generator (unrouted board, DSN, logs, previews).
+# The autorouter's session is kept: it is what makes 'make finish'
+# reproduce the exact same board.
+build/*
+!build/carrier.ses
+# KiCad per-user state and caches
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
+__pycache__/

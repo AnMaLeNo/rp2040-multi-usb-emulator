@@ -1,0 +1,17 @@
+Qty,Value,Footprint,References
+1,10u (option),C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,C1
+5,B5819W (Schottky 1A),D_SOD-123,D_H D_T1 D_T2 D_T3 D_T4
+1,5V_BUS in/out,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",J_5V
+1,bus 1x6,PinHeader_1x06_P2.54mm_Vertical,J_BUS
+5,USB breakout 1x4,PinHeader_1x04_P2.54mm_Vertical,J_H_AUX J_T1_AUX J_T2_AUX J_T3_AUX J_T4_AUX
+5,power select 1x5,PinHeader_1x05_P2.54mm_Vertical,J_H_PWR J_T1_PWR J_T2_PWR J_T3_PWR J_T4_PWR
+5,USB-C 16P (HRO TYPE-C-31-M-12),USB_C_Receptacle_HRO_TYPE-C-31-M-12,J_H_USB J_T1_USB J_T2_USB J_T3_USB J_T4_USB
+4,2k2 (option),R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,R_BUS0 R_BUS1 R_BUS2 R_BUS3
+10,5k1,R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,R_H_CC1 R_H_CC2 R_T1_CC1 R_T1_CC2 R_T2_CC1 R_T2_CC2 R_T3_CC1 R_T3_CC2 R_T4_CC1 R_T4_CC2
+10,22R,R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,R_H_DM R_H_DP R_T1_DM R_T1_DP R_T2_DM R_T2_DP R_T3_DM R_T3_DP R_T4_DM R_T4_DP
+5,1k5,R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,R_H_PU R_T1_PU R_T2_PU R_T3_PU R_T4_PU
+1,RP2040-Zero (H),RP2040-Zero_Slot,U_H
+1,RP2040-Zero (T1),RP2040-Zero_Slot,U_T1
+1,RP2040-Zero (T2),RP2040-Zero_Slot,U_T2
+1,RP2040-Zero (T3),RP2040-Zero_Slot,U_T3
+1,RP2040-Zero (T4),RP2040-Zero_Slot,U_T4
