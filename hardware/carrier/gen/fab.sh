@@ -21,6 +21,8 @@ rm -f "$G"/*.gbrjob
 kicad-cli pcb export pos --format csv --units mm --side front --smd-only \
     -o "$OUT/positions.csv" carrier.kicad_pcb >/dev/null
 python3 gen/bom.py carrier.kicad_pcb "$OUT/bom.csv"
+# the same two, in the format JLCPCB's assembly service wants
+python3 gen/jlc.py "$OUT/positions.csv" "$OUT/jlcpcb-bom.csv" "$OUT/jlcpcb-cpl.csv"
 
 kicad-cli pcb render --side top --width 1600 --height 1860 --quality basic \
     --background opaque -o docs/render-top.png carrier.kicad_pcb >/dev/null

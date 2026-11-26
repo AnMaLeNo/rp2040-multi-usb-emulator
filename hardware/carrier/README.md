@@ -104,7 +104,29 @@ Envoyer `fab/carrier-gerbers.zip` sur jlcpcb.com. Réglages : 2 couches, 88 × 1
 
 La carte est dessinée avec de la marge sur leurs limites : isolements de 0,2 mm et pistes de 0,2 mm, 0,15 mm sur quelques tronçons serrés (limite : 0,10 mm) ; vias de 0,6 mm percés à 0,3 mm ; plus petit trou 0,3 mm.
 
-`fab/bom.csv` et `fab/positions.csv` ne servent que si tu fais poser les composants CMS par JLCPCB.
+Choisir la finition **HASL** : le site propose OSP par défaut, au même prix, mais HASL se soude mieux à la main et c'est elle que demande l'assemblage économique.
+
+### Faire poser les composants par JLCPCB
+
+Pour recevoir les cartes avec les cinq ports USB auxiliaires déjà montés : activer « PCB Assembly » (type *Economic*, face du dessus), puis envoyer `fab/jlcpcb-bom.csv` et `fab/jlcpcb-cpl.csv`. À l'étape des composants, JLCPCB laisse quatre lignes décochées avec un avertissement (« multiple types of parts ») : il suffit de les cocher.
+
+Ces deux fichiers couvrent, par carte : 5 connecteurs USB-C, 10 résistances de 5,1 kΩ, 10 de 22 Ω, 4 de 1,5 kΩ, 5 diodes et le condensateur. La 1,5 kΩ du hub est volontairement absente (voir plus haut), comme les pull-up du bus. Les barrettes et le bornier restent à souder à la main.
+
+Devis relevé sur jlcpcb.com le 2026-11-26, pour 5 cartes, hors TVA :
+
+| | Carte nue | Cartes assemblées |
+|---|---|---|
+| Circuits imprimés | 4,00 $ | 4,00 $ |
+| Mise en route + pochoir | — | 9,79 $ |
+| Composants | — | 5,61 $ |
+| Supplément pour le connecteur USB-C (pièce « extended ») | — | 3,09 $ |
+| Pose et refusion | — | 2,10 $ |
+| **Total hors port** | **4,00 $** | **24,59 $** |
+| Port le moins cher vers la France (10 à 12 jours ouvrés) | 7,53 $ | environ 13 $ (colis de 0,67 kg) |
+
+Le placement a été contrôlé dans l'aperçu de JLCPCB : les connecteurs USB-C tombent sur leurs pastilles (leur modèle demande un décalage de 1,45 mm, appliqué par `gen/jlc.py`) et les diodes sont dans le bon sens.
+
+`fab/bom.csv` et `fab/positions.csv` sont les mêmes informations au format KiCad, pour un autre assembleur.
 
 ## Avant de commander : une vérification à faire
 
