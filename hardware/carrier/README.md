@@ -26,7 +26,7 @@ Le module a 30 GPIO. Voici ce que chacune devient sur une cible :
 | GP3 | interrupteur 5 V du port auxiliaire | oui, si l'interrupteur n'est pas monté |
 | GP4–GP7 | **libres** | — UART1 sur GP4/5, I2C sur GP4/5 ou GP6/7, PWM partout |
 | GP8–GP11 | bus commun BUS0–3 | oui, en coupant le cavalier en série |
-| GP12–GP15 | liaison avec le hub | oui, en coupant le cavalier en série |
+| GP12–GP15 | liaison avec le hub (et reprogrammation, voir plus bas) | oui, en coupant le cavalier en série |
 | GP16 | LED RGB du module (WS2812) | non, mais elle sert de voyant |
 | GP17–GP25 | petites pastilles sous le module | non : inaccessibles avec des barrettes, il faudrait souder un fil fin dessous |
 | GP26–GP29 | **libres** | — ce sont les 4 entrées analogiques (ADC0–3) |
@@ -52,7 +52,7 @@ Le bus va par paires I2C des deux côtés : BUS0/BUS1 = SDA/SCL (GP26/27 au hub,
 - **Le plafond de vitesse est l'USB lui-même.** Le port USB d'un RP2040 est en Full Speed : 12 Mbit/s, soit environ 1 Mo/s utile, côté Mac comme côté machine testée. Une liaison SPI à 4 fils passe 10 à 20 Mbit/s par cible. Les 4 cibles réunies ne peuvent donc jamais recevoir plus que ce que le port USB du hub laisse entrer : ajouter des fils par cible n'apporterait rien.
 - **Il n'y a pas de compromis vitesse / nombre de cibles à arbitrer**, donc pas besoin de variantes de carte ni d'emplacements décalés. Les broches d'un RP2040 se réaffectent par logiciel : un seul câblage, le plus riche, donne toutes les configurations. C'est ce qui remplace l'idée d'empreintes décalées de quelques millimètres — elle est faisable, mais elle ne ferait gagner que ce que le logiciel donne déjà sans rien débrancher.
 - **Le hub a 20 broches, toutes prises** (16 pour les liaisons, 4 pour le bus). Son port USB auxiliaire partage donc GP27–29 avec BUS1–3 : on utilise l'un ou l'autre. BUS0 reste disponible dans les deux cas.
-- **Le RP2040-Zero ne sort ni RUN, ni BOOT, ni SWD.** Le hub ne peut pas redémarrer de force une cible ni la reflasher par le matériel. Le premier flashage se fait par USB avec le bouton BOOT ; ensuite c'est au firmware de savoir se mettre à jour par la liaison ou de repasser en mode BOOTSEL sur commande.
+- **Le RP2040-Zero ne sort ni RUN, ni BOOT, ni SWD.** La reprogrammation des cibles par le hub passe donc par un chargeur logiciel, et le reset matériel par un fil soudé sur le bouton RESET (chapitre « Reprogrammer et redémarrer les cibles depuis le Mac »).
 - **Les masses sont communes.** Les deux ordinateurs sont reliés par leur masse à travers la carte, comme avec n'importe quel appareil USB non isolé.
 
 ## Configurations possibles, des plus simples aux plus bizarres
@@ -73,13 +73,80 @@ Toutes passent par le firmware ; la colonne de droite dit ce qu'il faut côté m
 | Sonde de débogage | Une cible flashée en debugprobe programme et débogue un autre microcontrôleur câblé sur ses broches libres | barrettes mâles (firmware à recompiler pour ces broches) |
 | Pont I2C / SPI / UART pour l'agent | Le hub pilote le connecteur BUS : capteurs, EEPROM, écran, autre carte | pull-up 2,2 kΩ pour l'I2C |
 | Mesures analogiques | Les 4 entrées analogiques libres de chaque cible (GP26–29) mesurent des tensions | barrettes mâles, pont diviseur au-delà de 3,3 V |
+| Usine à firmwares | Le Mac reprogramme et redémarre chaque cible à travers le hub, sans toucher au PC testé : un agent peut écrire un firmware, le flasher, le tester et recommencer | chargeur dans les cibles ; fil RUN et cavalier RST pour le reset matériel |
 | Plusieurs cartes chaînées | Deux cartes reliées par leurs connecteurs BUS : 8 cibles, deux hubs | un câble 6 fils |
 
 Ce qui reste impossible, quelle que soit la configuration :
 
 - **L'USB rapide.** Le RP2040 est limité au Full Speed (12 Mbit/s). Un périphérique émulé ne dépasse pas environ 1 Mo/s, et un vrai périphérique branché en hôte doit accepter le Full ou le Low Speed (claviers, souris, manettes, la plupart des clés USB : oui ; webcams et disques rapides : non).
-- **Redémarrer ou reflasher une cible par le matériel** (RUN et SWD ne sont pas sortis) : il faut que le firmware le prévoie.
+- **Déboguer une cible pas à pas depuis le hub** (SWD non sorti). La reprogrammation et le redémarrage, eux, sont possibles : voir le chapitre dédié.
 - **Couper l'alimentation d'une cible** : elle vient de l'ordinateur testé, par son propre câble.
+
+## Reprogrammer et redémarrer les cibles depuis le Mac
+
+But : le hub est branché au Mac, les cibles à un PC Windows, et c'est depuis le Mac qu'on charge un nouveau programme dans n'importe quelle cible.
+
+### Pourquoi il faut un chargeur à nous
+
+Un RP2040 ne sait recevoir un programme de l'extérieur que de deux façons :
+- par **USB**, en mode BOOTSEL (le lecteur RPI-RP2) : mais la prise USB d'une cible est branchée au PC testé, pas au hub ;
+- par **SWD**, l'interface de débogage : mais le RP2040-Zero ne la sort sur aucune broche ni pastille.
+
+On met donc dans chaque cible un petit **chargeur** (bootloader) au début de sa mémoire flash, qui reçoit le programme par la liaison avec le hub, l'écrit derrière lui et le lance. Le chemin devient :
+
+```
+Mac --USB--> hub --liaison (UART)--> chargeur de la cible --> flash de la cible --> redémarrage
+```
+
+La liaison s'utilise alors ainsi (cible *n*, hub : broche 4*n*−4 + décalage) :
+
+| Ligne | Cible | Rôle pendant la reprogrammation |
+|---|---|---|
+| +3 | GP12 (UART0 TX) | données de la cible vers le hub |
+| +1 | GP13 (UART0 RX) | données du hub vers la cible |
+| +2 | GP14 | « reste dans le chargeur » : le hub la tient à 1 pendant le démarrage |
+| +0 | GP15 | libre, ou commande du reset matériel (ci-dessous) |
+
+À 3 Mbit/s (l'UART du RP2040 monte jusqu'à environ 7 Mbit/s), le transfert d'un programme courant de 100 à 300 Ko prend une seconde environ ; l'effacement et l'écriture de la flash ajoutent un temps du même ordre. Ce sont des estimations, pas des mesures.
+
+### Les trois façons d'entrer dans le chargeur
+
+1. **La cible répond** : le hub lui envoie une commande ; son programme écrit un mot dans un registre qui survit au redémarrage (le « scratch » du watchdog) et redémarre. Le chargeur voit le mot et attend le nouveau programme.
+2. **La cible est plantée**, mais son programme a activé le watchdog (règle à imposer à tous les programmes de cible) : elle redémarre seule au bout de quelques centaines de millisecondes. Le hub tient la ligne +2 à 1, donc le chargeur reste en attente au lieu de relancer le programme planté.
+3. **La cible est plantée sans watchdog** : le hub la redémarre par le matériel (paragraphe suivant).
+
+Le chargeur ne lance le programme que si sa somme de contrôle est bonne : une mise à jour coupée en plein milieu laisse la cible dans le chargeur, prête à recommencer.
+
+### Le reset matériel par le hub (optionnel, par cible)
+
+La broche RUN du RP2040 (celle du bouton RESET) ne sort pas du module. Pour que le hub puisse vraiment redémarrer une cible :
+
+1. Souder un fil fin (fil à wrapper, 30 AWG) entre le bouton **RESET** du module, côté RUN, et la pastille **RUN** de la carte, à côté du module. Le bouton a quatre pattes : deux sont reliées à la masse (vérifie au multimètre la continuité avec une broche G), les deux autres sont RUN.
+2. Ponter à l'étain le cavalier **RST** (dans la marge, près du module).
+
+La ligne +0 du hub commande alors un transistor 2N7002 qui met RUN à la masse : une impulsion, et la cible redémarre. Hub éteint ou ligne non pilotée : une résistance de 100 kΩ garde le transistor bloqué, la cible tourne normalement.
+
+Contrepartie : la cible ne doit plus piloter GP15, sinon elle se redémarre elle-même. Coupe son cavalier GP15 si son programme risque de le faire. Le SPI matériel n'est alors plus possible avec cette cible ; l'UART et le PIO restent.
+
+### Côté Mac
+
+Deux interfaces sont possibles pour le firmware du hub ; la carte permet les deux :
+- **glisser-déposer** : le hub se présente au Mac comme quatre lecteurs « T1 » à « T4 », et un fichier `.uf2` déposé sur l'un part dans la cible correspondante, comme sur un Pico en mode BOOTSEL ;
+- **ligne de commande** pour les agents : `flash T3 programme.uf2`, `reset T3`, `bootsel T3`.
+
+« Mettre une cible en boot » au sens du bouton BOOT se fait aussi par commande : le programme de la cible appelle `reset_usb_boot()` et elle apparaît comme lecteur RPI-RP2 sur le PC Windows. C'est utile pour un agent qui tourne sur ce PC, inutile pour flasher depuis le Mac.
+
+### Ce qui existe déjà, et la seule manipulation manuelle
+
+[rp2040-serial-bootloader](https://github.com/usedbytes/rp2040-serial-bootloader) (Brian Starkey) est un chargeur de ce type : 32 Ko au début de la flash, réception par UART, avec un outil d'envoi en Go. Il faut l'adapter aux broches de la liaison (UART0 sur GP12/GP13, entrée sur GP14) et écrire côté hub le relais USB ↔ UART. Les programmes des cibles se compilent alors pour démarrer juste après le chargeur.
+
+Le chargeur lui-même s'installe une seule fois par module, par USB et le bouton BOOT, depuis n'importe quel ordinateur. Ensuite, tout passe par le Mac.
+
+Ce qui reste impossible : déboguer une cible pas à pas depuis le hub (SWD), car il faudrait souder sur les pattes de la puce, au pas de 0,4 mm. Un module qui sort son SWD, comme le Raspberry Pi Pico, le permettrait.
+
+## La zone de prototypage
+
+9 × 5 trous au pas de 2,54 mm, juste sous le connecteur BUS : la rangée du haut est à la masse, celle du bas au 3,3 V du hub, et les 27 trous du milieu sont libres. Un capteur I2C, un écran ou un petit montage s'y soude et se relie au bus, ou aux connecteurs d'extension d'une cible, par quelques fils. Le régulateur du hub fournit 500 mA au total, hub compris.
 
 ## Les trous miroir : les connecteurs d'extension
 
@@ -204,7 +271,7 @@ L'empreinte du module vient du plan coté et du modèle 3D de Waveshare, recoup�
 Vérifié par `make check` sur le fichier livré :
 
 - le contrôle des règles de KiCad : 0 violation, 0 connexion manquante ;
-- `gen/verify.py`, qui relit la carte finie et la compare à une table de câblage écrite à part : les 16 fils de liaison, les 4 lignes de bus, les 36 cavaliers, les 5 ports auxiliaires, les 4 interrupteurs (broche par broche), le sens des 5 diodes, et le fait qu'aucun 5 V ni 3,3 V de deux modules n'est relié.
+- `gen/verify.py`, qui relit la carte finie et la compare à une table de câblage écrite à part : les 16 fils de liaison, les 4 lignes de bus, les 36 cavaliers, les 5 ports auxiliaires, les 4 interrupteurs et les 4 commandes de reset (broche par broche), les rails de la zone de prototypage, le sens des 5 diodes, et le fait qu'aucun 5 V ni 3,3 V de deux modules n'est relié.
 
 Pas vérifié : rien n'a été fabriqué ni testé électriquement, et aucun firmware n'existe encore. Les débits annoncés sont ceux qu'on attend d'un SPI entre RP2040 sur 5 à 9 cm de piste, pas des mesures.
 

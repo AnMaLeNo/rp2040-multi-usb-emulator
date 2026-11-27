@@ -71,8 +71,9 @@ def main():
             x = parent[x]
         return x
 
-    # (the BYP jumpers of the VBUS switches are open: not part of the wiring)
-    jumpers = [r for r in fps if r.startswith("JP_") and not r.endswith("_BYP")]
+    # (the BYP and RSTEN jumpers are open: not part of the wiring)
+    jumpers = [r for r in fps if r.startswith("JP_")
+               and not r.endswith(("_BYP", "_RSTEN"))]
     check(len(jumpers) == 36, "expected 36 series jumpers, found %d" % len(jumpers))
     for r in jumpers:
         a, c = net(r, "1"), net(r, "2")
@@ -182,7 +183,31 @@ def main():
         check(net("D_" + s, "1") == "5V_BUS" and net("D_" + s, "2") == s + "_SRC",
               "D_%s orientation (pad 1 = cathode must be on 5V_BUS)" % s)
 
-    # ---- 5. board outline ----------------------------------------------------
+    # ---- 5. hub-controlled reset of each target ------------------------------
+    # hub link line +0 (the one that meets target GP15) -> RSTEN -> 2N7002 gate
+    for hp, (t, tp) in LINKS.items():
+        if tp != "GP15":
+            continue
+        g, run = t + "_RSTG", t + "_RUN"
+        check(set(nets("JP_%s_RSTEN" % t)) == {"H_" + hp, g},
+              "JP_%s_RSTEN must join H_%s to the gate" % (t, hp))
+        check([net("Q_%s_RST" % t, p) for p in "123"] == [g, "GND", run],
+              "Q_%s_RST pins (G, S, D)" % t)
+        check(fps["Q_%s_RST" % t].GetValue() == "2N7002", "Q_%s_RST is not 2N7002" % t)
+        check(set(nets("R_%s_RST" % t)) == {g, "GND"}, "R_%s_RST wiring" % t)
+        check(net("J_%s_RUN" % t, "1") == run, "J_%s_RUN pad" % t)
+
+    # ---- 6. prototyping area: GND rail, 3V3 rail, free holes ---------------
+    for p in fps["PROTO"].Pads():
+        n, want = p.GetNumber(), ""
+        if n.startswith("G"):
+            want = "GND"
+        elif n.startswith("V"):
+            want = "H_3V3"
+        check(p.GetNetname() == want, "PROTO pad %s on %r, expected %r" % (
+            n, p.GetNetname(), want))
+
+    # ---- 7. board outline ----------------------------------------------------
     bb = b.GetBoardEdgesBoundingBox()
     w, h = pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight())
     check(w <= 100.2 and h <= 100.2, "board is %.1f x %.1f mm (> 100 x 100)" % (w, h))
@@ -193,7 +218,7 @@ def main():
             print(" -", e)
         return 1
     print("OK: 5 slots, %d link wires, 4 bus lines, 36 jumpers, 5 aux USB ports, "
-          "4 VBUS switches; "
+          "4 VBUS switches, 4 reset drivers, proto area; "
           "board %.1f x %.1f mm" % (len(LINKS), w, h))
     return 0
 

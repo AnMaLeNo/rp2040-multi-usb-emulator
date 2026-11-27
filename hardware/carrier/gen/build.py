@@ -548,6 +548,112 @@ def add_vbus_switch(c, slot, auxin, auxv):
     c.nets_by_number(byp, {"1": auxin, "2": auxv})
     c.label(tf, "BYP", x, y + 1.65, size=0.8)
     c.label(tf, "VBUS", D.SW_X, P_["Q1"][1] - 2.6, size=0.8)
+    # Q1's drain to the port's VBUS, drawn by hand: it joins the strip's VBUS
+    # track where that one turns towards the breakout header
+    yd = P_["Q1"][1] - 0.9375
+    xj, yj = D.STRIP_X + 3.81, 2.4 + 6.66      # strip point (-3.81, -6.66)
+    c.track(auxv, tf, [(D.SW_X, yd), (xj + 2.135, yd), (xj, yj)], 0.4)
+    # ground via for Q2's source and the pull-down, beside them
+    gv = (D.SW_X + 2.2, (P_["Q2"][1] + P_["RPD"][1]) / 2 + 0.5)
+    c.track("GND", tf, [(D.SW_X + 0.95, P_["Q2"][1] + 0.9375), gv], 0.3)
+    c.track("GND", tf, [(D.SW_X + R_HALF, P_["RPD"][1]), gv], 0.3)
+    c.via("GND", tf, gv)
+
+
+def add_reset_block(c, slot):
+    """Lets the hub reset target `slot`: link line +0 (hub side of the GP15
+    jumper) -> RSTEN (open solder jumper) -> 2N7002 gate (100k pull-down);
+    drain on the RUN pad, which takes a wire from the module's RESET button."""
+    tf = Tf(*D.SLOTS[slot])
+    s = slot + "_"
+    link = D.far_net(slot, "GP15")            # e.g. H_GP0 for T1
+    gate, run = s + "RSTG", s + "RUN"
+    x = D.RST_BLOCK_X[slot]
+    y, r = D.RST_PARTS["EN"]
+    en = c.place("Jumper", JP_OPEN_FP, "JP_%s_RSTEN" % slot,
+                 "open (bridge = hub can reset)", tf, x, y, rot=r)
+    c.nets_by_number(en, {"1": link, "2": gate})
+    c.label(tf, "RST", x, y - 1.7, size=0.8)
+    y, r = D.RST_PARTS["Q"]
+    q = c.place(SOT23[0], SOT23[1], "Q_%s_RST" % slot, "2N7002", tf, x, y, rot=r)
+    c.nets_by_number(q, {"1": gate, "2": "GND", "3": run})
+    y, r = D.RST_PARTS["R"]
+    rr = c.place("Resistor_SMD", R_FP, "R_%s_RST" % slot, "100k", tf, x, y, rot=r)
+    c.nets_by_number(rr, {"1": gate, "2": "GND"})
+    # ground via shared by the transistor's source and the pull-down: this
+    # corner can end up as a separate piece of the front pour
+    yq, yr = D.RST_PARTS["Q"][0], D.RST_PARTS["R"][0]
+    gv = (x + 0.95, (yq + 0.95 + yr) / 2 + 0.3)
+    c.track("GND", tf, [(x + 0.95, yq + 0.9375), gv, (x + R_HALF, yr)], 0.3)
+    c.via("GND", tf, gv)
+    px, py = D.RUN_PAD
+    pad = c.place("TestPoint", "TestPoint_THTPad_D1.5mm_Drill0.7mm",
+                  "J_%s_RUN" % slot, "RUN wire", tf, px, py)
+    c.nets_by_number(pad, {"1": run})
+    c.label(tf, "RUN", px - 1.35, py, -1, 0, size=0.8)
+
+
+def write_proto_footprint():
+    """9 x 5 holes; pads G1.. (top row, GND), V1.. (bottom row, 3V3), the
+    rest numbered 1.. and left without a net."""
+    n_c, n_r, p = D.PROTO_COLS, D.PROTO_ROWS, D.PITCH
+    L = ['(footprint "ProtoGrid_%dx%d"' % (n_c, n_r), '\t(version 20241229)',
+         '\t(generator "carrier-gen")', '\t(layer "F.Cu")',
+         '\t(descr "Prototyping holes, 2.54 mm grid, rails on the outer rows")',
+         '\t(property "Reference" "REF**" (at 0 -2 0) (layer "F.Fab") '
+         '(effects (font (size 1 1) (thickness 0.15))))',
+         '\t(property "Value" "proto" (at 0 -3 0) (layer "F.Fab") '
+         '(effects (font (size 1 1) (thickness 0.15))))',
+         '\t(attr through_hole)']
+    w, h = (n_c - 1) * p, (n_r - 1) * p
+    m = 1.4
+    for (x1, y1, x2, y2) in [(-m, -m, w + m, -m), (w + m, -m, w + m, h + m),
+                             (w + m, h + m, -m, h + m), (-m, h + m, -m, -m)]:
+        L.append('\t(fp_line (start %g %g) (end %g %g) (stroke (width 0.12) '
+                 '(type solid)) (layer "F.SilkS"))' % (x1, y1, x2, y2))
+        L.append('\t(fp_line (start %g %g) (end %g %g) (stroke (width 0.05) '
+                 '(type solid)) (layer "F.CrtYd"))' % (x1, y1, x2, y2))
+    k = 0
+    for r in range(n_r):
+        for col in range(n_c):
+            if r == 0:
+                num = "G%d" % (col + 1)
+            elif r == n_r - 1:
+                num = "V%d" % (col + 1)
+            else:
+                k += 1
+                num = "%d" % k
+            L.append('\t(pad "%s" thru_hole circle (at %g %g) (size 1.7 1.7) '
+                     '(drill 1) (layers "*.Cu" "*.Mask"))' % (num, col * p, r * p))
+    L.append(')')
+    with open(os.path.join(LIB, "ProtoGrid_%dx%d.kicad_mod" % (n_c, n_r)), "w") as f:
+        f.write("\n".join(L) + "\n")
+
+
+def add_proto(c):
+    n_c, n_r, p = D.PROTO_COLS, D.PROTO_ROWS, D.PITCH
+    x0, y0 = D.PROTO_X0, D.PROTO_Y0
+    fp = c.place("carrier", "ProtoGrid_%dx%d" % (n_c, n_r), "PROTO", "proto",
+                 IDENT, x0, y0, libdir=LIB)
+    mapping = {}
+    for col in range(n_c):
+        mapping["G%d" % (col + 1)] = "GND"
+        mapping["V%d" % (col + 1)] = "H_3V3"
+    c.nets_by_number(fp, mapping)
+    # solid joints to the ground pours: a thermal spoke or two into a small
+    # pocket of pour between tracks would be flagged as starved
+    for pad in fp.Pads():
+        if pad.GetNetname() == "GND":
+            pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+    # the rails, drawn straight along their rows, one segment per pair of
+    # holes (the autorouter only sees a pad as connected at a segment end)
+    yv = y0 + (n_r - 1) * p
+    xs = [x0 + i * p for i in range(n_c)]
+    c.track("GND", IDENT, [(x, y0) for x in xs], 0.5)
+    c.track("H_3V3", IDENT, [(x, yv) for x in xs], 0.5)
+    c.text("G", (xs[-1] + 2.0, y0), size=0.9, hj=-1)
+    c.text("3V3", (xs[-1] + 2.0, yv), size=0.9, hj=-1)
+    c.text("PROTO", (xs[-1] + 2.0, y0 + (n_r - 1) * p / 2), size=0.9, hj=-1)
 
 
 # ----------------------------------------------------------------------------
@@ -642,7 +748,7 @@ def add_legend(c):
     x, y = 29.0, 39.0
     lines = [
         ("RP2040 MULTI-USB EMULATOR", 1.3),
-        ("carrier v1.1  2026-11", 1.0),
+        ("carrier v1.2  2026-11", 1.0),
         ("", 1.0),
         ("LINK Tn: HUB 4n-4..4n-1", 1.0),
         (" HUB +0/+1/+2/+3", 1.0),
@@ -651,20 +757,21 @@ def add_legend(c):
         ("AUX USB: T 0/1 (PU 2, VBUS 3)", 1.0),
         ("         HUB 28/29 (PU 27)", 1.0),
         ("FREE on T: 4-7, 26-29", 1.0),
+        ("RUN pad: wire to RESET btn", 1.0),
+        ("RST bridged: HUB +0 resets Tn", 1.0),
     ]
     for s_, size in lines:
         if s_:
             c.text(s_, (x, y), size=size, hj=-1)
         y += 1.75
     # parts of an auxiliary USB port (the row of five is symmetrical)
-    px, py = 55.0 + D.DX / 2, 57.6
+    y += 0.6
     for s_ in ["AUX USB parts, V to G side:",
                "5k1 22R 1k5 22R 5k1 (0603)",
                "diode B5819W, C1 10uF",
-               "VBUS SW: AO3401A 2N7002",
-               "         10k 100k"]:
-        c.text(s_, (px, py), size=0.9, hj=-1)
-        py += 1.6
+               "VBUS SW: AO3401A 2N7002 10k 100k"]:
+        c.text(s_, (x, y), size=0.9, hj=-1)
+        y += 1.6
     # where JLCPCB may print its order number
     c.text("JLCJLCJLCJLC", (52.0 + D.DX / 2, 71.8), size=1.0, layer=pcbnew.B_SilkS, hj=-1)
     # back side: power selector help and a warning (mirrored text grows
@@ -736,7 +843,10 @@ def populate(c):
     for slot in D.SLOTS:
         add_slot(c, slot)
         add_strip(c, slot)
+    for slot in D.TARGETS:
+        add_reset_block(c, slot)
     add_central(c)
+    add_proto(c)
     add_5v_trunk(c)
     add_legend(c)
 
@@ -744,6 +854,7 @@ def populate(c):
 def stage_gen():
     os.makedirs(BUILD, exist_ok=True)
     write_slot_footprint()
+    write_proto_footprint()
     b = new_board(UNROUTED)
     c = Ctx(b)
     populate(c)
@@ -878,6 +989,73 @@ def _seg_dist(p, a, e):
     return _d2(p, (ax + u * dx, ay + u * dy)) ** 0.5
 
 
+def _via_spot_checker(b, gap):
+    """-> (ok(p), add(p)): whether a ground via fits at p (inside both pours,
+    `gap` away from all other copper), and recording one placed there."""
+    zones = {z.GetLayer(): z for z in b.Zones()}
+    r = D.VIA_D / 2
+    tracks, others = [], []           # (a, e, half width) / (xy, radius)
+    for t in b.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            others.append((unP(t.GetPosition()), ToMM(t.GetWidth(F)) / 2))
+        elif t.GetNetname() != "GND":
+            tracks.append((unP(t.GetStart()), unP(t.GetEnd()), ToMM(t.GetWidth()) / 2))
+    boxes = []
+    for fp in b.GetFootprints():
+        for pad in fp.Pads():
+            bb = pad.GetBoundingBox()
+            x0, y0 = unP(VECTOR2I(bb.GetLeft(), bb.GetTop()))
+            x1, y1 = unP(VECTOR2I(bb.GetRight(), bb.GetBottom()))
+            m = r + gap + (0.6 if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH else 0.0)
+            boxes.append((x0 - m, y0 - m, x1 + m, y1 + m))
+
+    def ok(p):
+        x, y = p
+        return (all(zones[L].HitTestFilledArea(L, P(p), 0) for L in (F, B))
+                and not any(bx0 <= x <= bx1 and by0 <= y <= by1
+                            for (bx0, by0, bx1, by1) in boxes)
+                and all(_seg_dist(p, a, e) >= r + hw + gap for (a, e, hw) in tracks)
+                and all(_d2(p, q) ** 0.5 >= r + qr + gap for (q, qr) in others))
+
+    def add(p):
+        others.append((p, r))
+    return ok, add
+
+
+def stitch_islands(c, gap=0.3, step=0.5):
+    """After a first fill: every piece of either pour that holds no ground via
+    gets one, if a spot exists where both pours are solid. Returns the count."""
+    b = c.b
+    ok, add = _via_spot_checker(b, gap)
+    vias = [unP(t.GetPosition()) for t in b.GetTracks()
+            if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND"]
+    n = 0
+    for z in b.Zones():
+        L = z.GetLayer()
+        polys = z.GetFilledPolysList(L)
+        for i in range(polys.OutlineCount()):
+            ol = polys.Outline(i)
+            if any(ol.PointInside(P(v)) for v in vias):
+                continue
+            bb = ol.BBox()
+            (x0, y0), (x1, y1) = unP(bb.GetOrigin()), unP(bb.GetEnd())
+            y, done = y0 + step / 2, False
+            while y < y1 and not done:
+                x = x0 + step / 2
+                while x < x1:
+                    p = (x, y)
+                    if ol.PointInside(P(p)) and ok(p):
+                        c._via("GND", p)
+                        add(p)
+                        vias.append(p)
+                        n += 1
+                        done = True
+                        break
+                    x += step
+                y += step
+    return n
+
+
 def stitch(c, step=4.0, gap=0.4):
     """Ground vias on a grid, wherever both pours are solid, to tie the two
     layers together. A candidate must keep `gap` to all copper of other nets
@@ -976,6 +1154,11 @@ def stage_finish():
     add_zones(c)
     n = stitch(c)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    # pieces of pour that the grid missed (pockets between tracks)
+    n_isl = stitch_islands(c)
+    if n_isl:
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        print("vias for isolated pour pieces:", n_isl)
     print("ground stitching vias:", n)
     pcbnew.SaveBoard(PCB, b)
 

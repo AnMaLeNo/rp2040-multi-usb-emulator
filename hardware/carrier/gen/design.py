@@ -180,6 +180,21 @@ SW_PARTS = {          # ref suffix: (dx from SW_X, y, rotation)
 # and the switch of the slot on its left)
 MIRROR_L_LABEL_X = MIRROR_L_X - 1.55
 
+# Hard reset of a target by the hub. RUN is not on the module's pins: a wire
+# goes from the RESET button (RUN side) to the RUN pad. Bridging RSTEN lets
+# the hub's link line +0 (normally SPI MISO <- target GP15) drive a 2N7002
+# that pulls RUN low. Module frame; the block sits in the free margin of the
+# slot (left of T1/T3, right of the switch for T2/T4).
+RST_BLOCK_X = {"T1": -6.5, "T3": -6.5, "T2": 40.2, "T4": 40.2}
+RST_PARTS = {"EN": (15.6, 0), "Q": (19.1, 90), "R": (23.6, 0)}   # (y, rotation)
+RUN_PAD = (21.7, 24.0)        # wire landing pad, between the mirror column and the strip
+
+# Prototyping area (board frame): 9 x 5 holes at 2.54 mm, top row GND,
+# bottom row the hub's 3V3, the 27 holes in between free.
+# (kept left of x ~80 so that the hub -> T3 link can come down beside it)
+PROTO_X0, PROTO_Y0 = 58.0, 55.6
+PROTO_COLS, PROTO_ROWS = 9, 5
+
 # --------------------------------------------------------------------------
 # Central parts (board frame)
 # --------------------------------------------------------------------------
