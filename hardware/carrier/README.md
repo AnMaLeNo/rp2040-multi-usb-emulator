@@ -151,7 +151,7 @@ Six broches au centre : GND, BUS0 à BUS3, et le 3,3 V du hub. Il sert à sortir
 
 ## Commander chez JLCPCB
 
-Envoyer `fab/carrier-gerbers.zip` sur jlcpcb.com. Réglages : 2 couches, 88 × 100 mm, épaisseur 1,6 mm, quantité 5, le reste par défaut. Le tarif affiché par JLCPCB pour 5 cartes 2 couches jusqu'à 100 × 100 mm part de 2 $ hors port ; je n'ai pas fait de devis en ligne avec ce fichier, le prix exact s'affiche à l'envoi.
+Envoyer `fab/carrier-gerbers.zip` sur jlcpcb.com. Réglages : 2 couches, 94 × 100 mm (détecté automatiquement), épaisseur 1,6 mm, quantité 5, le reste par défaut. Devis relevé le 2026-11-27 avec ce fichier : 4,00 $ les 5 cartes sur le site, 2,00 $ en commandant depuis leur application de bureau JLCONE (Mac ou Windows).
 
 La carte est dessinée avec de la marge sur leurs limites : isolements de 0,2 mm et pistes de 0,2 mm, 0,15 mm sur quelques tronçons serrés (limite : 0,10 mm) ; vias de 0,6 mm percés à 0,3 mm ; plus petit trou 0,3 mm.
 
@@ -159,23 +159,39 @@ Choisir la finition **HASL** : le site propose OSP par défaut, au même prix, m
 
 ### Faire poser les composants par JLCPCB
 
-Pour recevoir les cartes avec les cinq ports USB auxiliaires déjà montés : activer « PCB Assembly » (type *Economic*, face du dessus), puis envoyer `fab/jlcpcb-bom.csv` et `fab/jlcpcb-cpl.csv`. À l'étape des composants, JLCPCB laisse quatre lignes décochées avec un avertissement (« multiple types of parts ») : il suffit de les cocher.
+Activer « PCB Assembly » (type *Economic*, face du dessus), puis envoyer l'une des deux paires de fichiers :
 
-Ces deux fichiers couvrent, par carte : 5 connecteurs USB-C, 10 résistances de 5,1 kΩ, 10 de 22 Ω, 4 de 1,5 kΩ, 5 diodes et le condensateur. La 1,5 kΩ du hub est volontairement absente (voir plus haut), comme les pull-up du bus. Les barrettes et le bornier restent à souder à la main.
+- `fab/jlcpcb-all-bom.csv` + `fab/jlcpcb-all-cpl.csv` : tout, par carte 5 connecteurs USB-C, 32 résistances, 5 diodes, 8 MOSFET et le condensateur ;
+- `fab/jlcpcb-sans-usbc-bom.csv` + `fab/jlcpcb-sans-usbc-cpl.csv` : la même chose sans les connecteurs USB-C, qui restent alors à souder soi-même (ou à remplacer par le connecteur 1 × 4).
 
-Devis relevé sur jlcpcb.com le 2026-11-26, pour 5 cartes, hors TVA :
+À l'étape des composants, JLCPCB laisse quelques lignes décochées avec un avertissement (« multiple types of parts ») : il suffit de les cocher. La 1,5 kΩ du hub est volontairement absente (voir plus haut), comme les pull-up du bus. Les barrettes et le bornier restent à souder à la main dans tous les cas.
 
-| | Carte nue | Cartes assemblées |
-|---|---|---|
-| Circuits imprimés | 4,00 $ | 4,00 $ |
-| Mise en route + pochoir | — | 9,79 $ |
-| Composants | — | 5,61 $ |
-| Supplément pour le connecteur USB-C (pièce « extended ») | — | 3,09 $ |
-| Pose et refusion | — | 2,10 $ |
-| **Total hors port** | **4,00 $** | **24,59 $** |
-| Port le moins cher vers la France (10 à 12 jours ouvrés) | 7,53 $ | environ 13 $ (colis de 0,67 kg) |
+Ce que coûte l'assemblage, pour 5 cartes, hors TVA et hors coupons. La colonne v1.0 est le devis réel relevé le 2026-11-26 ; les colonnes v1.1 sont calculées avec exactement la même grille (frais fixes, prix unitaires des pièces, 0,0017 $ par soudure, 3,09 $ par référence « extended »), qui redonne bien les 24,59 $ de la v1.0. Le devis réel de la v1.1 n'a pas pu être fait : JLCPCB exige d'être connecté pour chiffrer un assemblage.
 
-Le placement a été contrôlé dans l'aperçu de JLCPCB : les connecteurs USB-C tombent sur leurs pastilles (leur modèle demande un décalage de 1,45 mm, appliqué par `gen/jlc.py`) et les diodes sont dans le bon sens.
+| | Carte nue | v1.0, tout (réel) | v1.1, tout | v1.1, sans USB-C |
+|---|---|---|---|---|
+| Circuits imprimés | 4,00 $ | 4,00 $ | 4,00 $ | 4,00 $ |
+| Mise en route + pochoir + azote | — | 10,70 $ | 10,70 $ | 10,70 $ |
+| Composants | — | 5,61 $ | 7,65 $ | 2,98 $ |
+| Supplément USB-C (pièce « extended ») | — | 3,09 $ | 3,09 $ | — |
+| Pose (soudures) | — | 1,19 $ | 1,53 $ | 0,85 $ |
+| **Total hors port** | **4,00 $** | **24,59 $** | **≈ 26,97 $** | **≈ 18,53 $** |
+
+L'essentiel du prix de l'assemblage est fixe (10,70 $ quelle que soit la quantité de pièces). Les 46 petits composants de chaque carte coûtent ensemble moins de 4 $ pour les cinq cartes, pose comprise ; les 25 connecteurs USB-C ajoutent environ 8,40 $, soit 34 centimes par connecteur posé.
+
+Port vers la France, relevé le 2026-11-26 : 7,53 $ pour la carte nue (Global Standard Direct Line, 10 à 12 jours ouvrés), environ 13 $ pour les cartes assemblées (0,64 kg).
+
+### Coupons
+
+Relevé le 2026-11-27, sans être connecté au compte ([centre de coupons](https://jlcpcb.com/coupon-center), [guide des coupons](https://jlcpcb.com/help/article/new-customer-coupons)) :
+
+- **Coupons assemblage du mois, 9 $ et 6 $**, « commande de plus de 1 $ hors port ». Ils sont redistribués chaque début de mois ; ceux de novembre expirent dans deux jours. Le 9 $ efface à lui seul les frais fixes d'assemblage.
+- **Coupons nouveaux clients**, si le compte est récent : 6 $ circuits imprimés, 10 $ assemblage, 10 $ sur un port de plus de 15 $.
+- **10 $ circuits + 10 $ assemblage « EasyEDA Design »** : ils exigent des fichiers exportés depuis EasyEDA. Il faudrait importer cette carte KiCad dans EasyEDA Pro et la ré-exporter, sans garantie que l'import soit fidèle : je ne l'ai pas tenté.
+- Les « Save 30 $ » et « Save 20 $ » affichés à côté du devis sont des coupons pour cartes de 4 à 6 couches et plus, inutiles ici.
+- Je n'ai pas pu vérifier si deux coupons (un circuits, un assemblage) se cumulent sur la même commande : il faut être connecté.
+
+Le placement des pièces a été contrôlé dans l'aperçu de JLCPCB pour la v1.0 : les connecteurs USB-C tombent sur leurs pastilles (leur modèle demande un décalage de 1,45 mm, appliqué par `gen/jlc.py`) et les diodes sont dans le bon sens. Les MOSFET de la v1.1 n'y sont pas encore passés.
 
 `fab/bom.csv` et `fab/positions.csv` sont les mêmes informations au format KiCad, pour un autre assembleur.
 
@@ -188,7 +204,7 @@ L'empreinte du module vient du plan coté et du modèle 3D de Waveshare, recoup�
 Vérifié par `make check` sur le fichier livré :
 
 - le contrôle des règles de KiCad : 0 violation, 0 connexion manquante ;
-- `gen/verify.py`, qui relit la carte finie et la compare à une table de câblage écrite à part : les 16 fils de liaison, les 4 lignes de bus, les 36 cavaliers, les 5 ports auxiliaires, le sens des 5 diodes, et le fait qu'aucun 5 V ni 3,3 V de deux modules n'est relié.
+- `gen/verify.py`, qui relit la carte finie et la compare à une table de câblage écrite à part : les 16 fils de liaison, les 4 lignes de bus, les 36 cavaliers, les 5 ports auxiliaires, les 4 interrupteurs (broche par broche), le sens des 5 diodes, et le fait qu'aucun 5 V ni 3,3 V de deux modules n'est relié.
 
 Pas vérifié : rien n'a été fabriqué ni testé électriquement, et aucun firmware n'existe encore. Les débits annoncés sont ceux qu'on attend d'un SPI entre RP2040 sur 5 à 9 cm de piste, pas des mesures.
 
