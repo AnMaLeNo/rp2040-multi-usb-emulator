@@ -323,6 +323,18 @@ def add_slot(c, slot):
     c.label(tf, "USB", 9.0, 3.4)
     c.label(tf, "HUB" if slot == D.HUB else slot, 9.0, 11.5, size=2.2)
 
+    # names next to the mirror holes, readable with the module plugged in:
+    # these two columns are the targets' expansion headers
+    if slot != D.HUB:
+        right = {"GP0": "0 D+", "GP1": "1 D-", "GP2": "2 PU", "GP3": "3 VB"}
+        for i, n in enumerate(D.RIGHT_PINS):
+            c.label(tf, right.get(n, n[2:]), D.MIRROR_R_X + 1.1,
+                    D.ROW0_Y + i * D.PITCH, 1, 0, size=0.8)
+        for i, n in enumerate(D.LEFT_PINS):
+            c.text({"GND": "G"}.get(n, n[2:] if n.startswith("GP") else n),
+                   tf.pt(D.MIRROR_L_LABEL_X, D.ROW0_Y + i * D.PITCH),
+                   size=0.8, angle=90)
+
     if slot == D.HUB:
         add_hub_jumpers(c, tf)
     else:
@@ -395,6 +407,10 @@ def add_strip(c, slot):
     dp, dm, pu = [D.pin_net(slot, p) for p in D.AUX_PINS["H" if slot == D.HUB else "T"]]
     s = slot + "_"
     auxv, cc1, cc2 = s + "AUXV", s + "CC1", s + "CC2"
+    switched = slot != D.HUB
+    # what the selector's AUX pin feeds: the switch input on targets, the
+    # port itself on the hub
+    auxin = s + "AUXIN" if switched else auxv
     adp, adm = s + "AUX_DP", s + "AUX_DM"
     v5, src = D.pin_net(slot, "5V"), s + "SRC"
 
@@ -431,7 +447,7 @@ def add_strip(c, slot):
     px = pwr_x(slot)        # x of the five pins, strip frame
     jpwr = c.place("Connector_PinHeader_2.54mm", "PinHeader_1x05_P2.54mm_Vertical",
                    "J_%s_PWR" % slot, "power select 1x5", tf, px[0], JPWR_Y, rot=90)
-    c.nets_by_pos(jpwr, tf, [((px[0], JPWR_Y), v5), ((px[1], JPWR_Y), auxv),
+    c.nets_by_pos(jpwr, tf, [((px[0], JPWR_Y), v5), ((px[1], JPWR_Y), auxin),
                              ((px[2], JPWR_Y), "5V_BUS"), ((px[3], JPWR_Y), v5),
                              ((px[4], JPWR_Y), src)])
     dx_ = px[3]             # diode sits under the BUS..DIO pins
@@ -465,11 +481,10 @@ def add_strip(c, slot):
     t(auxv, [(2.45, PAD_Y), (2.45, -5.05), (3.3, -5.9)], 0.4)
     c.via(auxv, tf, (3.3, -5.9))
     t(auxv, [(3.3, -5.9), (-3.05, -5.9), (-3.81, -6.66), (-3.81, JAUX_Y)], 0.4, B)
-    if abs(px[1] + 3.81) < 1e-6:
-        t(auxv, [(-3.81, JAUX_Y), (px[1], JPWR_Y)], D.W_PWR, B)
-    else:
+    if not switched:    # hub: selector straight to the port
         t(auxv, [(-3.81, JAUX_Y), (-3.81, JPWR_Y + abs(px[1] + 3.81)), (px[1], JPWR_Y)],
           D.W_PWR, B)
+    # (targets: the autorouter joins the port and the selector to the switch)
     # the two 5V pins of the selector, joined above the row
     jy_ = JPWR_Y + 2.0
     t(v5, [(px[0], JPWR_Y), (px[0], jy_ - 0.6), (px[0] + 0.6, jy_), (px[3] - 0.6, jy_),
@@ -492,6 +507,47 @@ def add_strip(c, slot):
     for x, s_ in zip(px, ("5V", "AUX", "BUS", "5V", "DIO")):
         c.label(tf, s_, x, JPWR_Y + 2.05, size=0.8)
     c.label(tf, "AUX " + ("HUB" if slot == D.HUB else slot), dx_ - 5.7, DIO_Y - 0.3, size=1.0)
+
+    if switched:
+        add_vbus_switch(c, slot, auxin, auxv)
+
+
+SOT23 = ("Package_TO_SOT_SMD", "SOT-23")
+JP_OPEN_FP = "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+
+
+def add_vbus_switch(c, slot, auxin, auxv):
+    """High-side switch between the selector (AUXIN) and the port (AUXV):
+    GP3 high -> Q2 on -> Q1's gate pulled low -> 5 V on the port. GP3 low or
+    floating (100k pull-down) -> off. Placed in the module frame of the slot;
+    the autorouter wires it."""
+    tf = Tf(*D.SLOTS[slot])
+    s = slot + "_"
+    gate, en = s + "SWG", D.pin_net(slot, D.VBUS_EN_PIN)
+    P_ = D.SW_PARTS
+
+    def at(k):
+        dx, y, rot = P_[k]
+        return D.SW_X + dx, y, rot
+
+    x, y, r = at("Q1")
+    q1 = c.place(SOT23[0], SOT23[1], "Q_%s_SW" % slot, "AO3401A", tf, x, y, rot=r)
+    c.nets_by_number(q1, {"1": gate, "2": auxin, "3": auxv})
+    x, y, r = at("Q2")
+    q2 = c.place(SOT23[0], SOT23[1], "Q_%s_EN" % slot, "2N7002", tf, x, y, rot=r)
+    c.nets_by_number(q2, {"1": en, "2": "GND", "3": gate})
+    x, y, r = at("RG")
+    rg = c.place("Resistor_SMD", R_FP, "R_%s_SWG" % slot, "10k", tf, x, y, rot=r)
+    c.nets_by_number(rg, {"1": gate, "2": auxin})
+    x, y, r = at("RPD")
+    rpd = c.place("Resistor_SMD", R_FP, "R_%s_EN" % slot, "100k", tf, x, y, rot=r)
+    c.nets_by_number(rpd, {"1": en, "2": "GND"})
+    x, y, r = at("BYP")
+    byp = c.place("Jumper", JP_OPEN_FP, "JP_%s_BYP" % slot, "open (bridge = always on)",
+                  tf, x, y, rot=r)
+    c.nets_by_number(byp, {"1": auxin, "2": auxv})
+    c.label(tf, "BYP", x, y + 1.65, size=0.8)
+    c.label(tf, "VBUS", D.SW_X, P_["Q1"][1] - 2.6, size=0.8)
 
 
 # ----------------------------------------------------------------------------
@@ -586,39 +642,46 @@ def add_legend(c):
     x, y = 29.0, 39.0
     lines = [
         ("RP2040 MULTI-USB EMULATOR", 1.3),
-        ("carrier v1.0  2026-11", 1.0),
+        ("carrier v1.1  2026-11", 1.0),
         ("", 1.0),
         ("LINK Tn: HUB 4n-4..4n-1", 1.0),
         (" HUB +0/+1/+2/+3", 1.0),
         (" = Tn 15/13/14/12", 1.0),
         ("BUS0..3: T 8..11, HUB 26..29", 1.0),
-        ("AUX USB: T 0/1 (PU 2)", 1.0),
+        ("AUX USB: T 0/1 (PU 2, VBUS 3)", 1.0),
         ("         HUB 28/29 (PU 27)", 1.0),
+        ("FREE on T: 4-7, 26-29", 1.0),
     ]
     for s_, size in lines:
         if s_:
             c.text(s_, (x, y), size=size, hj=-1)
         y += 1.75
     # parts of an auxiliary USB port (the row of five is symmetrical)
-    px, py = 55.0, 57.6
+    px, py = 55.0 + D.DX / 2, 57.6
     for s_ in ["AUX USB parts, V to G side:",
                "5k1 22R 1k5 22R 5k1 (0603)",
-               "diode B5819W, C1 10uF"]:
+               "diode B5819W, C1 10uF",
+               "VBUS SW: AO3401A 2N7002",
+               "         10k 100k"]:
         c.text(s_, (px, py), size=0.9, hj=-1)
         py += 1.6
     # where JLCPCB may print its order number
-    c.text("JLCJLCJLCJLC", (52.0, 65.4), size=1.0, layer=pcbnew.B_SilkS, hj=-1)
+    c.text("JLCJLCJLCJLC", (52.0 + D.DX / 2, 71.8), size=1.0, layer=pcbnew.B_SilkS, hj=-1)
     # back side: power selector help and a warning (mirrored text grows
     # towards -x; kept clear of every through-hole pad)
-    bx, by = 52.0, 37.0
+    bx, by = 52.0 + D.DX / 2, 35.5
     for s_ in ["POWER SELECT (each slot)",
                "5V  AUX  BUS  5V  DIO",
-               "AUX+5V : aux VBUS = module",
-               "AUX+BUS: aux VBUS = 5V bus",
+               "AUX+5V : aux port fed by",
+               "         the module",
+               "AUX+BUS: aux port fed by",
+               "         the 5V bus",
                "5V+DIO : module feeds the",
                "         5V bus (diode)",
                "BUS+5V : module tied to",
                "         5V bus, NO diode",
+               "T1-T4: aux 5V on when GP3=1",
+               "  (BYP bridged: always on)",
                "",
                "Module 5V pin = USB VBUS!",
                "Never tie two USB hosts",
@@ -662,7 +725,7 @@ def new_board(path):
         nc.SetViaDiameter(FromMM(D.VIA_D))
         nc.SetViaDrill(FromMM(D.VIA_DRILL))
         ns.SetNetclass(name, nc)
-    for pat in ("*_5V", "5V_BUS", "*_AUXV", "*_SRC", "*_3V3"):
+    for pat in ("*_5V", "5V_BUS", "*_AUXV", "*_AUXIN", "*_SRC", "*_3V3"):
         ns.SetNetclassPatternAssignment(pat, "Power")
     ns.SetNetclassPatternAssignment("GND", "GND")
     return b

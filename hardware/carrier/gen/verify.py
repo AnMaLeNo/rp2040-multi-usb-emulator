@@ -71,7 +71,8 @@ def main():
             x = parent[x]
         return x
 
-    jumpers = [r for r in fps if r.startswith("JP_")]
+    # (the BYP jumpers of the VBUS switches are open: not part of the wiring)
+    jumpers = [r for r in fps if r.startswith("JP_") and not r.endswith("_BYP")]
     check(len(jumpers) == 36, "expected 36 series jumpers, found %d" % len(jumpers))
     for r in jumpers:
         a, c = net(r, "1"), net(r, "2")
@@ -159,10 +160,25 @@ def main():
         # breakout header: VBUS, D-, D+, GND, with VBUS on pin 1
         check([net("J_%s_AUX" % s, str(i)) for i in (1, 2, 3, 4)]
               == [s + "_AUXV", s + "_AUX_DM", s + "_AUX_DP", "GND"], "J_%s_AUX order" % s)
-        # selector: 5V | AUX | BUS | 5V | DIO in a row, diode from DIO (anode) to BUS
+        # selector: 5V | AUX | BUS | 5V | DIO in a row, diode from DIO (anode) to BUS.
+        # On targets the AUX pin feeds the switch input, on the hub the port.
+        aux_in = s + ("_AUXV" if s == "H" else "_AUXIN")
         check([net("J_%s_PWR" % s, str(i)) for i in (1, 2, 3, 4, 5)]
-              == [s + "_5V", s + "_AUXV", "5V_BUS", s + "_5V", s + "_SRC"],
+              == [s + "_5V", aux_in, "5V_BUS", s + "_5V", s + "_SRC"],
               "J_%s_PWR order" % s)
+        if s != "H":
+            # VBUS switch: P-MOSFET source on the selector side, drain on the
+            # port; N-MOSFET pulls its gate down when GP3 is high
+            g = s + "_SWG"
+            check([net("Q_%s_SW" % s, p) for p in "123"] == [g, aux_in, s + "_AUXV"],
+                  "Q_%s_SW pins (G, S, D)" % s)
+            check([net("Q_%s_EN" % s, p) for p in "123"] == [s + "_GP3", "GND", g],
+                  "Q_%s_EN pins (G, S, D)" % s)
+            check(set(nets("R_%s_SWG" % s)) == {g, aux_in}, "R_%s_SWG wiring" % s)
+            check(set(nets("R_%s_EN" % s)) == {s + "_GP3", "GND"}, "R_%s_EN wiring" % s)
+            check(set(nets("JP_%s_BYP" % s)) == {aux_in, s + "_AUXV"}, "JP_%s_BYP wiring" % s)
+            for ref, val in (("Q_%s_SW", "AO3401A"), ("Q_%s_EN", "2N7002")):
+                check(fps[ref % s].GetValue() == val, "%s is not %s" % (ref % s, val))
         check(net("D_" + s, "1") == "5V_BUS" and net("D_" + s, "2") == s + "_SRC",
               "D_%s orientation (pad 1 = cathode must be on 5V_BUS)" % s)
 
@@ -176,7 +192,8 @@ def main():
         for e in errors:
             print(" -", e)
         return 1
-    print("OK: 5 slots, %d link wires, 4 bus lines, 36 jumpers, 5 aux USB ports; "
+    print("OK: 5 slots, %d link wires, 4 bus lines, 36 jumpers, 5 aux USB ports, "
+          "4 VBUS switches; "
           "board %.1f x %.1f mm" % (len(LINKS), w, h))
     return 0
 

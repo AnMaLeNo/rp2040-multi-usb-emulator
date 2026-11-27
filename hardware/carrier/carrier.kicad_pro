@@ -319,6 +319,10 @@
       {
         "netclass": "GND",
         "pattern": "GND"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*_AUXIN"
       }
     ]
   },

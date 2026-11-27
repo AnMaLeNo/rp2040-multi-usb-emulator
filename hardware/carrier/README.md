@@ -1,6 +1,6 @@
 # Carte porteuse pour 5 RP2040-Zero
 
-Une carte 2 couches de 88 × 100 mm qui reçoit jusqu'à cinq modules RP2040-Zero : un **hub**, branché à la machine qui pilote (le MacBook), et quatre **cibles** (T1 à T4), branchées à la machine testée, qui se font passer pour les périphériques USB que le hub leur demande d'être.
+Une carte 2 couches de 94 × 100 mm qui reçoit jusqu'à cinq modules RP2040-Zero : un **hub**, branché à la machine qui pilote (le MacBook), et quatre **cibles** (T1 à T4), branchées à la machine testée, qui se font passer pour les périphériques USB que le hub leur demande d'être.
 
 ![La carte vue de dessus](docs/render-top.png)
 
@@ -12,8 +12,27 @@ Tout fonctionne avec un seul module comme avec les cinq : un emplacement vide ne
 |---|---|---|---|
 | **Liaison** (4 fils par cible) | T1 : GP0–3, T2 : GP4–7, T3 : GP8–11, T4 : GP12–15 | GP12–15 | Le canal rapide hub ↔ cible, un par cible, tous utilisables en même temps |
 | **Bus** (4 fils communs) | GP26–29 | GP8–11 | Synchronisation, interruptions, I2C, dialogue entre cibles sans passer par le hub |
-| **USB auxiliaire** | GP28 (D+), GP29 (D−), GP27 (pull-up) | GP0 (D+), GP1 (D−), GP2 (pull-up) | Un second port USB par module, émulé par PIO, hôte ou périphérique |
-| **Libres** | aucune | GP3–7 et GP26–29 (dont les 4 entrées analogiques) | Ce que tu veux : elles sont sorties sur les trous miroir |
+| **USB auxiliaire** | GP28 (D+), GP29 (D−), GP27 (pull-up) | GP0 (D+), GP1 (D−), GP2 (pull-up), GP3 (alimentation du port) | Un second port USB par module, émulé par PIO, hôte ou périphérique |
+| **Libres** | aucune | GP4–7 et GP26–29 | Ce que tu veux : elles sont sorties sur les trous miroir, étiquetées |
+
+## Toutes les broches du RP2040-Zero, une par une
+
+Le module a 30 GPIO. Voici ce que chacune devient sur une cible :
+
+| Broches | Sur la carte | Libérable ? |
+|---|---|---|
+| GP0, GP1 | D+ / D− du port USB auxiliaire | oui, si le port ne sert pas (rien n'est soudé sur ces lignes tant qu'on ne pose pas les résistances) |
+| GP2 | pull-up 1,5 kΩ du port auxiliaire | oui, même condition |
+| GP3 | interrupteur 5 V du port auxiliaire | oui, si l'interrupteur n'est pas monté |
+| GP4–GP7 | **libres** | — UART1 sur GP4/5, I2C sur GP4/5 ou GP6/7, PWM partout |
+| GP8–GP11 | bus commun BUS0–3 | oui, en coupant le cavalier en série |
+| GP12–GP15 | liaison avec le hub | oui, en coupant le cavalier en série |
+| GP16 | LED RGB du module (WS2812) | non, mais elle sert de voyant |
+| GP17–GP25 | petites pastilles sous le module | non : inaccessibles avec des barrettes, il faudrait souder un fil fin dessous |
+| GP26–GP29 | **libres** | — ce sont les 4 entrées analogiques (ADC0–3) |
+| RUN, BOOT, SWD | sur les boutons et la puce seulement | non |
+
+Sur le hub, les 20 broches accessibles sont prises (16 pour les liaisons, 4 pour le bus).
 
 Le détail fil par fil de la liaison, pour la cible *n* (hub : broche 4*n*−4 + décalage) :
 
@@ -36,9 +55,40 @@ Le bus va par paires I2C des deux côtés : BUS0/BUS1 = SDA/SCL (GP26/27 au hub,
 - **Le RP2040-Zero ne sort ni RUN, ni BOOT, ni SWD.** Le hub ne peut pas redémarrer de force une cible ni la reflasher par le matériel. Le premier flashage se fait par USB avec le bouton BOOT ; ensuite c'est au firmware de savoir se mettre à jour par la liaison ou de repasser en mode BOOTSEL sur commande.
 - **Les masses sont communes.** Les deux ordinateurs sont reliés par leur masse à travers la carte, comme avec n'importe quel appareil USB non isolé.
 
-## Les trous miroir
+## Configurations possibles, des plus simples aux plus bizarres
 
-Chaque broche de chaque module a un second trou, relié à elle, 2,54 mm plus à l'extérieur. Module en place, tout reste accessible : sonde d'analyseur logique, fil volant, connecteur ajouté plus tard. Les 9 broches libres de chaque cible sortent par là.
+Toutes passent par le firmware ; la colonne de droite dit ce qu'il faut côté matériel.
+
+| Configuration | Ce que ça fait | Matériel |
+|---|---|---|
+| Émulateur multi-périphériques | Le Mac pilote le hub ; chaque cible se présente à la machine testée comme clavier, souris, manette, volant, clé USB, carte son, port série… | rien de plus |
+| Tout sur le même ordinateur | Hub et cibles branchés à la même machine : elle se pilote elle-même | rien de plus |
+| Jusqu'à 9 périphériques à la fois | Chaque cible présente deux périphériques, l'un par sa prise, l'autre par son port auxiliaire ; le hub en ajoute un sur le sien | port auxiliaire monté |
+| Homme du milieu USB | Un vrai clavier (ou autre) branché sur le port auxiliaire d'une cible ; la cible le représente à la machine testée par sa propre prise. Le hub voit tout le trafic, peut le modifier, le retarder ou injecter des touches | port auxiliaire, cavalier AUX–5V, GP3 |
+| Débrancher un vrai appareil par logiciel | L'interrupteur coupe et rétablit le 5 V du port auxiliaire : test de reconnexion, de coupure en pleine écriture… | interrupteur monté |
+| Pont entre deux ordinateurs | T1 sur le PC A, T2 sur le PC B, reliées par le bus : transfert de fichiers, clavier et souris partagés | rien de plus |
+| Lire une vraie clé USB ou un vrai clavier depuis le Mac | Une cible sans ordinateur, alimentée par la carte, sert d'hôte USB sur son port auxiliaire ; le hub relaie au Mac | cavaliers BUS–5V (cible) et 5V–DIO (hub) ou bornier |
+| Carte réseau USB | Une cible se présente comme adaptateur Ethernet (CDC-NCM) : l'agent injecte et lit du trafic réseau sur la machine testée | rien de plus |
+| Analyseur logique | Une cible flashée en analyseur logique (par exemple le projet LogicAnalyzer, ou sigrok-pico) mesure les signaux branchés sur ses broches libres, ou espionne le bus | barrettes mâles |
+| Sonde de débogage | Une cible flashée en debugprobe programme et débogue un autre microcontrôleur câblé sur ses broches libres | barrettes mâles (firmware à recompiler pour ces broches) |
+| Pont I2C / SPI / UART pour l'agent | Le hub pilote le connecteur BUS : capteurs, EEPROM, écran, autre carte | pull-up 2,2 kΩ pour l'I2C |
+| Mesures analogiques | Les 4 entrées analogiques libres de chaque cible (GP26–29) mesurent des tensions | barrettes mâles, pont diviseur au-delà de 3,3 V |
+| Plusieurs cartes chaînées | Deux cartes reliées par leurs connecteurs BUS : 8 cibles, deux hubs | un câble 6 fils |
+
+Ce qui reste impossible, quelle que soit la configuration :
+
+- **L'USB rapide.** Le RP2040 est limité au Full Speed (12 Mbit/s). Un périphérique émulé ne dépasse pas environ 1 Mo/s, et un vrai périphérique branché en hôte doit accepter le Full ou le Low Speed (claviers, souris, manettes, la plupart des clés USB : oui ; webcams et disques rapides : non).
+- **Redémarrer ou reflasher une cible par le matériel** (RUN et SWD ne sont pas sortis) : il faut que le firmware le prévoie.
+- **Couper l'alimentation d'une cible** : elle vient de l'ordinateur testé, par son propre câble.
+
+## Les trous miroir : les connecteurs d'extension
+
+Chaque broche de chaque module a un second trou, relié à elle, 2,54 mm plus à l'extérieur. **Soude-y une barrette mâle** et tu as, module en place, un connecteur pour fils Dupont, breadboard, sonde d'analyseur logique ou carte fille. Sur chaque cible, les deux colonnes sont étiquetées sur la carte, à l'extérieur, pour rester lisibles avec le module en place :
+
+- **colonne du côté USB auxiliaire** (1 × 9) : `0 D+`, `1 D-`, `2 PU`, `3 VB`, puis 4, 5, 6, 7 (libres) et 8 (BUS0) ;
+- **colonne de l'autre côté** (1 × 9) : 5V, G, 3V3, puis 29, 28, 27, 26 (libres, analogiques), 15 et 14 (liaison).
+
+La seconde colonne donne donc d'un bloc l'alimentation et les quatre broches analogiques : c'est elle qu'on câble en premier pour un capteur ou un prototype. Une barrette mâle 1 × 9 coudée, soudée dans chacune, fait un connecteur qui ne gêne pas le module.
 
 ## Les 36 cavaliers en série
 
@@ -65,6 +115,7 @@ Composants par port (la rangée de cinq résistances est symétrique, on ne peut
 
 - **En périphérique** : le firmware met la broche de pull-up à 3,3 V pour s'annoncer, la relâche pour simuler un débranchement.
 - **En hôte** : la broche de pull-up reste en entrée, et il faut fournir le 5 V au périphérique branché (sélecteur ci-dessous). Avec une prise USB-C, un adaptateur USB-C vers USB-A femelle fait l'affaire.
+- **Interrupteur d'alimentation (cibles T1–T4)** : sur les cibles, le 5 V choisi au sélecteur passe par un interrupteur (MOSFET AO3401A commandé par un 2N7002) avant d'arriver au port. **GP3 à 1 : le port est alimenté ; GP3 à 0 ou module absent : coupé.** Un agent peut donc débrancher et rebrancher un *vrai* périphérique (clavier, clé USB) par logiciel, sans toucher au câble. Si les quatre composants de l'interrupteur ne sont pas montés, ponte à l'étain le petit cavalier **BYP** (ouvert d'origine) : le port est alors alimenté en permanence. Le hub n'a pas d'interrupteur, faute de broche libre.
 - **Particularité du hub** : son port auxiliaire est sur les broches du bus. Sa résistance de 1,5 kΩ, une fois soudée, relie en permanence GP28 (BUS2) à GP27 (BUS1). Ne la soude que si le port auxiliaire du hub doit servir en périphérique, et dans ce cas n'utilise plus BUS1 à BUS3 (ou coupe les cavaliers du hub correspondants). En hôte, elle est inutile.
 - La bibliothèque visée est Pico-PIO-USB. Elle demande une horloge système multiple de 12 MHz (120 MHz, pas les 125 MHz par défaut).
 
@@ -78,8 +129,8 @@ Pour les autres cas, chaque emplacement a un connecteur 5 broches, **5V · AUX �
 
 | Cavalier | Effet | Quand |
 |---|---|---|
-| AUX–5V | le VBUS du port auxiliaire = le 5 V du module | port auxiliaire en hôte, alimenté par le module |
-| AUX–BUS | le VBUS du port auxiliaire = le rail 5 V commun | port auxiliaire en hôte, alimenté par le rail |
+| AUX–5V | le port auxiliaire est alimenté par le 5 V du module (via l'interrupteur sur T1–T4) | port auxiliaire en hôte, alimenté par le module |
+| AUX–BUS | le port auxiliaire est alimenté par le rail 5 V commun (via l'interrupteur sur T1–T4) | port auxiliaire en hôte, alimenté par le rail |
 | 5V–DIO | le module alimente le rail commun **à travers une diode** | sûr même si plusieurs modules le font |
 | BUS–5V | le module est relié au rail commun **sans diode** | module sans câble USB, ou dont la prise sert d'hôte |
 

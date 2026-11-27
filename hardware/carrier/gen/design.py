@@ -11,8 +11,9 @@ x to the right, y down (as on screen in KiCad).
 # --------------------------------------------------------------------------
 # Board
 # --------------------------------------------------------------------------
-BOARD_W = 88.0
+BOARD_W = 94.0
 BOARD_H = 100.0
+DX = BOARD_W - 88.0 - 0.285   # right-hand parts move with the wider slots (v1.0: 88)
 CORNER_R = 2.0
 MOUNT_HOLES = [(3.0, 3.0), (BOARD_W - 3.0, 3.0),
                (3.0, BOARD_H - 3.0), (BOARD_W - 3.0, BOARD_H - 3.0)]
@@ -60,12 +61,14 @@ def module_pads():
 # The modules sit 0.5 mm inside the board edge; their USB-C overhangs it.
 # --------------------------------------------------------------------------
 EDGE_INSET = 0.5
-SLOT_PITCH = 15 * PITCH      # 38.1: module + mirror holes + USB strip
+SLOT_PITCH = 16.5 * PITCH    # 41.91: module + mirror holes + USB strip + VBUS switch
 SLOTS = {
     "T1": (10.0, EDGE_INSET, 0),
     "T2": (10.0 + SLOT_PITCH, EDGE_INSET, 0),
     "T3": (BOARD_W - 10.0, BOARD_H - EDGE_INSET, 180),
     "T4": (BOARD_W - 10.0 - SLOT_PITCH, BOARD_H - EDGE_INSET, 180),
+    # (T3/T4 are T1/T2 turned half a turn; BOARD_W - 10 keeps the right
+    # margin of the bottom row equal to the left margin of the top row)
     "H": (EDGE_INSET, 53.9, 90),
 }
 TARGETS = ["T1", "T2", "T3", "T4"]
@@ -101,6 +104,13 @@ AUX_PINS = {
     "T": ("GP0", "GP1", "GP2"),       # Pico-PIO-USB default: DP=0, DM=DP+1
     "H": ("GP28", "GP29", "GP27"),    # shared with BUS2/BUS3/BUS1
 }
+# Targets only: GP3 high = 5 V on the auxiliary port (high-side switch), so
+# that firmware can power-cycle a real device plugged into it. The hub has no
+# free pin left for this.
+VBUS_EN_PIN = "GP3"
+
+# What is left for the user on each target (all on the mirror holes).
+FREE_TARGET_PINS = ["GP4", "GP5", "GP6", "GP7", "GP26", "GP27", "GP28", "GP29"]
 
 # Series elements ("bridged" solder jumpers that also take an 0603 part):
 # target: every link and bus pin; hub: the four bus pins.
@@ -148,20 +158,38 @@ def hub_pin_net(pin):
 # everything else stacked towards -y. Board edge at y = +2.9.
 # --------------------------------------------------------------------------
 USB_EDGE_Y = 2.9
-STRIP_IN_SLOT = (28.05, 2.4, 180)   # centred between two mirror columns          # target strips, in the module frame
+# target strips, in the module frame: 1.6 mm left of the middle between this
+# module's mirror column and the next one's, to make room for the switch
+STRIP_X = (MIRROR_R_X + SLOT_PITCH + MIRROR_L_X) / 2 - 1.6      # 28.355
+STRIP_IN_SLOT = (STRIP_X, 2.4, 180)
 HUB_STRIP = (USB_EDGE_Y, 65.0, 270)       # hub strip, in the board frame
 PWR_DX_HUB = -1.27                        # hub selector shifted along its strip
+
+# VBUS switch of a target, in the module frame: a column between the strip
+# and the next slot's mirror holes. Q1 = P-MOSFET (5 V -> port), Q2 = N-MOSFET
+# driving Q1's gate from GP3. JP_BYP (open) bypasses Q1 when it is not fitted.
+SW_X = STRIP_X + 7.65                     # 36.005
+SW_PARTS = {          # ref suffix: (dx from SW_X, y, rotation)
+    "Q1": (0.0, 8.3, 90),
+    "RG": (0.0, 11.75, 0),
+    "Q2": (0.0, 14.9, 90),
+    "RPD": (0.0, 18.0, 0),
+    "BYP": (1.0, 21.6, 0),    # low down: the corner mounting holes are near the top
+}
+# labels of the left mirror column (written vertically, between that column
+# and the switch of the slot on its left)
+MIRROR_L_LABEL_X = MIRROR_L_X - 1.55
 
 # --------------------------------------------------------------------------
 # Central parts (board frame)
 # --------------------------------------------------------------------------
 JBUS_Y = 50.0
-JBUS_X0 = 56.5                            # GND, BUS0..3, 3V3(hub)
-J5V_POS = (82.0, 52.5)                    # pin 1 (5V_BUS); pin 2 (GND) above
-C_BULK_POS = (76.6, 38.0)
+JBUS_X0 = 56.5 + DX / 2                   # GND, BUS0..3, 3V3(hub)
+J5V_POS = (82.0 + DX, 52.5)               # pin 1 (5V_BUS); pin 2 (GND) above
+C_BULK_POS = (76.6 + DX, 38.0)
 # hand-routed 5 V spine (back layer)
 TRUNK_Y_TOP = 26.6
-TRUNK_X_RIGHT = 79.2
+TRUNK_X_RIGHT = 79.2 + DX
 TRUNK_Y_BOTTOM = 70.45
 
 # --------------------------------------------------------------------------

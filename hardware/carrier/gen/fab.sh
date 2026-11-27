@@ -22,11 +22,13 @@ kicad-cli pcb export pos --format csv --units mm --side front --smd-only \
     -o "$OUT/positions.csv" carrier.kicad_pcb >/dev/null
 python3 gen/bom.py carrier.kicad_pcb "$OUT/bom.csv"
 # the same two, in the format JLCPCB's assembly service wants
-python3 gen/jlc.py "$OUT/positions.csv" "$OUT/jlcpcb-bom.csv" "$OUT/jlcpcb-cpl.csv"
+rm -f "$OUT"/jlcpcb-*.csv
+python3 gen/jlc.py "$OUT/positions.csv" "$OUT/jlcpcb-all"
+python3 gen/jlc.py "$OUT/positions.csv" "$OUT/jlcpcb-sans-usbc" --no-usb
 
-kicad-cli pcb render --side top --width 1600 --height 1860 --quality basic \
+kicad-cli pcb render --side top --width 1760 --height 1860 --quality basic \
     --background opaque -o docs/render-top.png carrier.kicad_pcb >/dev/null
-kicad-cli pcb render --side bottom --width 1600 --height 1860 --quality basic \
+kicad-cli pcb render --side bottom --width 1760 --height 1860 --quality basic \
     --background opaque -o docs/render-bottom.png carrier.kicad_pcb >/dev/null
 kicad-cli pcb export pdf --mode-single --black-and-white --drill-shape-opt 2 \
     --layers "F.Mask,F.SilkS,Edge.Cuts" -o docs/gabarit-1-1.pdf carrier.kicad_pcb >/dev/null
