@@ -39,7 +39,9 @@ SKIP = {"R_H_PU"}
 # rotation to add to KiCad's angle, and a shift in the footprint's own frame
 # (mm, y down as in KiCad). JLCPCB's model of the USB-C receptacle has its
 # origin 1.45 mm closer to the mating face than KiCad's footprint.
-ROT = {}
+# SOT-23: JLCPCB's models are turned half a turn from KiCad's footprint (their
+# pin-1 mark showed up on the side opposite our pad 1 in the preview).
+ROT = {"C15127": 180, "C8545": 180}
 SHIFT = {"C165948": (0.0, -1.45)}
 
 pos, prefix = sys.argv[1:3]

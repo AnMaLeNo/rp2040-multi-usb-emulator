@@ -228,37 +228,47 @@ Choisir la finition **HASL** : le site propose OSP par défaut, au même prix, m
 
 Activer « PCB Assembly » (type *Economic*, face du dessus), puis envoyer l'une des deux paires de fichiers :
 
-- `fab/jlcpcb-all-bom.csv` + `fab/jlcpcb-all-cpl.csv` : tout, par carte 5 connecteurs USB-C, 32 résistances, 5 diodes, 8 MOSFET et le condensateur ;
+- `fab/jlcpcb-all-bom.csv` + `fab/jlcpcb-all-cpl.csv` : tout, par carte 5 connecteurs USB-C, 36 résistances, 5 diodes, 12 MOSFET et le condensateur ;
 - `fab/jlcpcb-sans-usbc-bom.csv` + `fab/jlcpcb-sans-usbc-cpl.csv` : la même chose sans les connecteurs USB-C, qui restent alors à souder soi-même (ou à remplacer par le connecteur 1 × 4).
 
 À l'étape des composants, JLCPCB laisse quelques lignes décochées avec un avertissement (« multiple types of parts ») : il suffit de les cocher. La 1,5 kΩ du hub est volontairement absente (voir plus haut), comme les pull-up du bus. Les barrettes et le bornier restent à souder à la main dans tous les cas.
 
-Ce que coûte l'assemblage, pour 5 cartes, hors TVA et hors coupons. La colonne v1.0 est le devis réel relevé le 2026-11-26 ; les colonnes v1.1 sont calculées avec exactement la même grille (frais fixes, prix unitaires des pièces, 0,0017 $ par soudure, 3,09 $ par référence « extended »), qui redonne bien les 24,59 $ de la v1.0. Le devis réel de la v1.1 n'a pas pu être fait : JLCPCB exige d'être connecté pour chiffrer un assemblage.
+Devis réel de la v1.2 relevé sur jlcpcb.com le 2026-11-27, pour 5 cartes, hors TVA, connecté au compte. La colonne « sans USB-C » en est déduite ligne par ligne : on retire les 25 connecteurs (4,68 $), leur supplément « extended » et leurs 400 soudures.
 
-| | Carte nue | v1.0, tout (réel) | v1.1, tout | v1.1, sans USB-C |
-|---|---|---|---|---|
-| Circuits imprimés | 4,00 $ | 4,00 $ | 4,00 $ | 4,00 $ |
-| Mise en route + pochoir + azote | — | 10,70 $ | 10,70 $ | 10,70 $ |
-| Composants | — | 5,61 $ | 7,65 $ | 2,98 $ |
-| Supplément USB-C (pièce « extended ») | — | 3,09 $ | 3,09 $ | — |
-| Pose (soudures) | — | 1,19 $ | 1,53 $ | 0,85 $ |
-| **Total hors port** | **4,00 $** | **24,59 $** | **≈ 26,97 $** | **≈ 18,53 $** |
+| | Carte nue | Tout posé (réel) | Sans USB-C (déduit) |
+|---|---|---|---|
+| Circuits imprimés | 4,00 $ | 4,00 $ | 4,00 $ |
+| Mise en route + pochoir + azote | — | 10,70 $ | 10,70 $ |
+| Composants | — | 8,00 $ | 3,32 $ |
+| Supplément USB-C (pièce « extended ») | — | 3,09 $ | — |
+| Pose (soudures) | — | 1,70 $ | 1,02 $ |
+| **Total hors port** | **4,00 $** | **27,49 $** | **≈ 19,04 $** |
 
-L'essentiel du prix de l'assemblage est fixe (10,70 $ quelle que soit la quantité de pièces). Les 46 petits composants de chaque carte coûtent ensemble moins de 4 $ pour les cinq cartes, pose comprise ; les 25 connecteurs USB-C ajoutent environ 8,40 $, soit 34 centimes par connecteur posé.
+L'essentiel du prix de l'assemblage est fixe (10,70 $). Les 54 petits composants de chaque carte coûtent ensemble moins de 5 $ pour les cinq cartes, pose comprise ; les 25 connecteurs USB-C ajoutent environ 8,40 $, soit 34 centimes par connecteur posé.
 
-Port vers la France, relevé le 2026-11-26 : 7,53 $ pour la carte nue (Global Standard Direct Line, 10 à 12 jours ouvrés), environ 13 $ pour les cartes assemblées (0,64 kg).
+Port vers la France, relevé dans le panier pour les cartes assemblées (0,70 kg) : 13,97 $ (Global Standard Direct Line, 10 à 12 jours ouvrés), 21,28 $ (EuroPacket, 6 à 9 jours), 23,74 $ (FedEx, 3 à 5 jours), 26,84 $ (DHL, 2 à 4 jours). Carte nue (0,28 kg) : 7,53 $ au moins cher.
 
 ### Coupons
 
-Relevé le 2026-11-27, sans être connecté au compte ([centre de coupons](https://jlcpcb.com/coupon-center), [guide des coupons](https://jlcpcb.com/help/article/new-customer-coupons)) :
+Relevé le 2026-11-27 sur le compte JLCPCB connecté dans le Chrome de la machine ([centre de coupons](https://jlcpcb.com/coupon-center), [guide des coupons](https://jlcpcb.com/help/article/new-customer-coupons)) :
 
-- **Coupons assemblage du mois, 9 $ et 6 $**, « commande de plus de 1 $ hors port ». Ils sont redistribués chaque début de mois ; ceux de novembre expirent dans deux jours. Le 9 $ efface à lui seul les frais fixes d'assemblage.
-- **Coupons nouveaux clients**, si le compte est récent : 6 $ circuits imprimés, 10 $ assemblage, 10 $ sur un port de plus de 15 $.
-- **10 $ circuits + 10 $ assemblage « EasyEDA Design »** : ils exigent des fichiers exportés depuis EasyEDA. Il faudrait importer cette carte KiCad dans EasyEDA Pro et la ré-exporter, sans garantie que l'import soit fidèle : je ne l'ai pas tenté.
-- Les « Save 30 $ » et « Save 20 $ » affichés à côté du devis sont des coupons pour cartes de 4 à 6 couches et plus, inutiles ici.
-- Je n'ai pas pu vérifier si deux coupons (un circuits, un assemblage) se cumulent sur la même commande : il faut être connecté.
+- **Un seul coupon par commande.** Testé dans le panier : cocher le coupon assemblage décoche celui du port.
+- Valables sur ce compte jusqu'au 2026-12-26 : **10 $ assemblage**, **6 $ circuits imprimés**, **10 $ sur un port de plus de 15 $**.
+- Coupons assemblage du mois (9 $ et 6 $), à réclamer dans le centre de coupons : moins intéressants que le 10 $ nouveau client, puisqu'un seul coupon passe.
+- 10 $ circuits + 10 $ assemblage « EasyEDA Design » : il faudrait des fichiers exportés depuis EasyEDA. Non tenté.
+- Commander depuis l'application de bureau JLCONE fait passer les circuits de 4 $ à 2 $.
 
-Le placement des pièces a été contrôlé dans l'aperçu de JLCPCB pour la v1.0 : les connecteurs USB-C tombent sur leurs pastilles (leur modèle demande un décalage de 1,45 mm, appliqué par `gen/jlc.py`) et les diodes sont dans le bon sens. Les MOSFET de la v1.1 n'y sont pas encore passés.
+Ce que ça donne, hors TVA, avec le meilleur coupon et le port le moins cher :
+
+| | Commande | Coupon | Port | Total |
+|---|---|---|---|---|
+| Tout posé | 27,49 $ | −10 $ (assemblage) | 13,97 $ | **≈ 31,50 $** |
+| Sans USB-C | ≈ 19,04 $ | −10 $ (assemblage) | ≈ 13,97 $ | **≈ 23 $** |
+| Carte nue | 4,00 $ | −6 $ max (circuits, plafonné au montant ?) | 7,53 $ | **entre 7,50 et 11,50 $** |
+
+Pour la carte nue, je n'ai pas vérifié si un coupon de 6 $ sur une commande de 4 $ la rend gratuite. Moins 2 $ partout via JLCONE.
+
+Le placement des pièces a été contrôlé dans l'aperçu de JLCPCB : les connecteurs USB-C tombent sur leurs pastilles (leur modèle demande un décalage de 1,45 mm), et les MOSFET SOT-23 demandent un demi-tour par rapport à KiCad (repère de la broche 1 du modèle face à la pastille 1). Les deux corrections sont appliquées par `gen/jlc.py`.
 
 `fab/bom.csv` et `fab/positions.csv` sont les mêmes informations au format KiCad, pour un autre assembleur.
 
