@@ -55,7 +55,7 @@ Au-delà de deux modules, les barrettes se parlent par le bus S0…S3. Un module
 
 ### Câbler le redémarrage (option)
 
-- **Optocoupleur** : un PC817 en DIP-4 standard (rangées espacées de 7,62 mm, broches au pas de 2,54 mm), placé sous le module. Le repère de la broche 1 est dessiné sur la sérigraphie. Si les tiens ont un autre boîtier, donne-moi leurs dimensions.
+- **Optocoupleur** : un PC817 en DIP-4 standard (rangées espacées de 7,62 mm, broches au pas de 2,54 mm), placé sous le module. Ce sont les tiens : des Sharp PC817, déjà utilisés dans [pc-power-controller](https://github.com/AnMaLeNo/pc-power-controller) pour « appuyer » sur le bouton d'alimentation d'un PC : ici, c'est le bouton RESET du module. Le point gravé sur le boîtier repère la broche 1 (anode de la LED) ; il va du côté de la pastille carrée, où la sérigraphie dessine l'encoche.
 - **Résistance** : 1 kΩ, entre 330 Ω et 1 kΩ, en 1/4 W classique, pattes pliées au pas de 7,62 mm.
 - **Pastille RUN** : un fil fin depuis le bouton RESET du module, côté qui n'est pas relié à la masse (vérifie au multimètre : c'est la patte qui n'est pas reliée à GND).
 - **Cavalier A7>B** (ou B7>A) : sans lui, GP7 reste libre pour autre chose.
