@@ -1,0 +1,11 @@
+# Intermediate files of the generator; the autorouter's session is kept so
+# that 'make finish' reproduces the exact same board.
+build/*
+!build/stick.ses
+fab/stick-gerbers/
+fab/stick-panel-gerbers/
+*.kicad_prl
+fp-info-cache
+*-backups/
+*.lck
+__pycache__/
