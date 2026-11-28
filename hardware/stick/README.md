@@ -108,6 +108,8 @@ Devis relevés le 2026-11-28 sur jlcpcb.com (compte déconnecté, rien mis au pa
 | Port « Global Standard Direct Line », France, 10 à 12 jours ouvrés | 1,50 $ (promotion, prix barré 7,67 $) |
 | **Total, 20 barrettes séparées** | **10,40 $** |
 
+L'offre promotionnelle de JLCPCB vaut pour 5 ou 10 cartes d'au plus 100 × 100 mm, chacune étant un seul circuit : la barrette en profite (ligne « Special Offer » du devis : 4,00 $ pour 5, 5,00 $ pour 10). Au-delà, et pour toute plaque « Panel by Customer », le prix redevient normal (frais d'ingénierie + carte). Pour démarrer, 5 ou 10 barrettes (10 à 20 modules) suffisent largement.
+
 La plaque V-cut ne fait gagner que 0,50 $ en OSP, et coûte plus cher en HASL. En échange, il faudrait casser 15 lignes de découpe à la main, avec des pastilles à 0,5 mm du trait. Elle n'a d'intérêt que pour garder quatre barrettes soudées ensemble : voir [Plaque V-cut](#plaque-v-cut-option).
 
 Le prix « appli bureau » (JLCONE) annoncé est de 2 $ plus bas. Les coupons du compte (6 $ sur les PCB) n'ont pas été appliqués : le compte était déconnecté au moment du devis.
