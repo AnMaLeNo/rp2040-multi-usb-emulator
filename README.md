@@ -5,5 +5,5 @@
 ## Où en est le projet
 
 - [`hardware/carrier/`](hardware/carrier/README.md) — la carte porteuse qui relie les cinq modules. Dessinée, contrôlée, fichiers de fabrication prêts ; pas encore fabriquée.
-- [`hardware/stick/`](hardware/stick/README.md) — la « barrette » : deux modules symétriques sur une carte étroite, sans composant CMS, à relier entre elles par les bords ; 4 par plaque, 20 barrettes pour environ 10 $. Dessinée, contrôlée, fichiers prêts ; pas encore fabriquée.
+- [`hardware/stick/`](hardware/stick/README.md) — la « barrette » : deux modules symétriques sur une carte étroite, sans composant CMS, à relier entre elles par les bords ; 20 barrettes livrées déjà découpées pour environ 10 $ port compris. Dessinée, contrôlée, fichiers prêts ; pas encore fabriquée.
 - Firmware du hub et des cibles : à écrire.

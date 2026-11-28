@@ -2,11 +2,9 @@
 
 Une petite carte longue, 22,86 × 99,70 mm, pour deux RP2040-Zero : A en haut, B en bas, retourné. Tout est symétrique : ce que A peut faire à B, B peut le faire à A (se parler, se redémarrer, se reprogrammer). Elle est conçue pour être commandée **nue**. On n'y soude que des pièces traversantes : barrettes de broches, cavaliers et, en option, deux optocoupleurs avec leurs résistances.
 
-Quatre barrettes tiennent sur une plaque de 91,4 × 99,7 mm, séparées par des V-cuts. Cinq plaques font donc 20 barrettes, soit 40 emplacements de modules, pour environ 10 $ port compris (voir [Prix](#prix)). Les barrettes se relient ensuite entre elles par les bords, avec de simples cavaliers.
+20 barrettes, soit 40 emplacements de modules, coûtent environ 10 $ port compris, livrées déjà découpées une à une (voir [Prix](#prix)). Les barrettes se relient ensuite entre elles par les bords, avec de simples cavaliers.
 
 ![dessus](docs/render-top.png) ![dessous](docs/render-bottom.png)
-
-![plaque de 4](docs/render-panel.png)
 
 ## Ce qu'il y a sur la barrette, de haut en bas
 
@@ -65,8 +63,7 @@ L'isolation de l'optocoupleur a une raison : si l'autre module est débranché, 
 
 ## Relier plusieurs barrettes
 
-- Les quatre barrettes d'une plaque, laissées entières, sont déjà alignées.
-- Une fois séparées, on les pose côte à côte, toutes dans le même sens (A en haut). Les rangées de bord GND, S0…S3, VB, GND d'une barrette et de sa voisine sont alors à 2,54 mm l'une de l'autre, et un cavalier les relie.
+- On les pose côte à côte, toutes dans le même sens (A en haut). Les rangées de bord GND, S0…S3, VB, GND d'une barrette et de sa voisine sont alors à 2,54 mm l'une de l'autre, et un cavalier les relie.
 - Ne mets des cavaliers entre barrettes que sur ces rangées marquées. Plus haut et plus bas, les trous de bord sont les miroirs des modules, et deux barrettes voisines y présentent des broches différentes (par exemple GP0 de l'une en face du 5V de l'autre).
 - Avec deux barrettes, tu as quatre modules qui partagent le bus. Chacun peut parler à tous, et chaque paire A/B peut se redémarrer.
 
@@ -98,39 +95,47 @@ Rien n'est soudé par JLCPCB : pas de frais d'assemblage.
 
 ## Prix
 
-Devis relevé le 2026-11-28 sur jlcpcb.com (compte déconnecté, panier non utilisé) pour `fab/stick-panel-gerbers.zip`. Paramètres : FR-4, 2 couches, 1,6 mm, quantité 5, livraison « Panel by Customer », 4 colonnes × 1 rangée.
+Devis relevés le 2026-11-28 sur jlcpcb.com (compte déconnecté, rien mis au panier). Paramètres : FR-4, 2 couches, 1,6 mm.
 
-| | Prix |
+**Choix retenu : 20 barrettes livrées séparées.** JLCPCB les découpe une à une à la fraise, il n'y a rien à casser. Les bords sont nets et ébavurés : deux barrettes se posent bord à bord sans retouche.
+
+| Commande | Prix |
 |---|---|
-| 5 plaques de 4 barrettes, finition OSP | 8,40 $ (4,00 $ de frais d'ingénierie + 4,40 $ de carte) |
-| la même chose en finition HASL (plomb) | 9,70 $ |
+| **20 barrettes séparées** (`fab/stick-gerbers.zip`, « Single PCB », quantité 20), finition OSP ou HASL | **8,90 $** (4,00 $ frais d'ingénierie + 4,40 $ carte + 0,50 $ ébavurage) |
+| 10 barrettes séparées | 5,20 $ |
+| 5 barrettes séparées | 4,10 $ |
+| Pour comparer : 5 plaques de 4 barrettes en V-cut (20 barrettes), OSP / HASL | 8,40 $ / 9,70 $ |
 | Port « Global Standard Direct Line », France, 10 à 12 jours ouvrés | 1,50 $ (promotion, prix barré 7,67 $) |
-| **Total, 20 barrettes** | **9,90 $ (OSP) à 11,20 $ (HASL)** |
-| Pour comparer : une barrette seule (`fab/stick-gerbers.zip`), 5 pièces | 4,00 $ + port |
+| **Total, 20 barrettes séparées** | **10,40 $** |
+
+La plaque V-cut ne fait gagner que 0,50 $ en OSP, et coûte plus cher en HASL. En échange, il faudrait casser 15 lignes de découpe à la main, avec des pastilles à 0,5 mm du trait. Elle n'a d'intérêt que pour garder quatre barrettes soudées ensemble : voir [Plaque V-cut](#plaque-v-cut-option).
 
 Le prix « appli bureau » (JLCONE) annoncé est de 2 $ plus bas. Les coupons du compte (6 $ sur les PCB) n'ont pas été appliqués : le compte était déconnecté au moment du devis.
 
-OSP ou HASL : les deux se soudent bien au fer. L'OSP se conserve moins longtemps avant soudure (quelques mois), le HASL est plus tolérant.
+OSP ou HASL : au même prix, prends **HASL**. Il se soude plus facilement au fer et se conserve mieux avant soudure.
 
 ## Commander
 
-1. Sur jlcpcb.com, envoie `fab/stick-panel-gerbers.zip`. La taille détectée doit être 91,44 × 99,7 mm.
-2. Choisis Delivery Format « **Panel by Customer** », Column 4, Row 1, Different Design 1.
-3. Dans « PCB Remark », écris : `V-cut along the 3 internal vertical lines of the outline layer (4 identical boards).`
-4. Garde le reste par défaut, finition au choix.
+1. Sur jlcpcb.com, envoie `fab/stick-gerbers.zip`. La taille détectée doit être 99,7 × 22,86 mm.
+2. Laisse Delivery Format sur « **Single PCB** » et choisis PCB Qty **20**.
+3. Choisis la finition HASL(with lead). Garde le reste par défaut.
 
-Les lignes de V-cut sont dans la couche de contour, traversent toute la plaque et ne laissent aucun écart entre les barrettes, comme le demande JLCPCB. Le cuivre reste à au moins 0,4 mm de chaque ligne, le minimum demandé par JLCPCB. Les pastilles de bord sont à 0,52 mm.
+Le cuivre est à au moins 0,4 mm du bord. Pour un bord fraisé, JLCPCB demande 0,2 mm.
+
+### Plaque V-cut (option)
+
+`fab/stick-panel-gerbers.zip` met 4 barrettes côte à côte avec des V-cuts : « Panel by Customer », Column 4, Row 1, remarque `V-cut along the 3 internal vertical lines of the outline layer (4 identical boards).` Les lignes traversent toute la plaque, sans écart entre les barrettes, et le cuivre reste à au moins 0,4 mm de chaque ligne (pastilles de bord à 0,52 mm), comme le demande JLCPCB. Pour séparer les barrettes : avant toute soudure, poser la ligne sur le bord d'une table ou dans un étau, le long de la mâchoire, puis plier d'un coup net, une ligne à la fois en commençant par celle du milieu.
 
 ## Fichiers
 
-- `stick.kicad_pcb` : une barrette. `stick-panel.kicad_pcb` : la plaque de 4.
-- `fab/stick-panel-gerbers.zip` est celui à commander. `fab/stick-gerbers.zip` contient une barrette seule.
+- `stick.kicad_pcb` : une barrette. `stick-panel.kicad_pcb` : la plaque de 4 (option).
+- `fab/stick-gerbers.zip` est celui à commander (20 barrettes séparées). `fab/stick-panel-gerbers.zip` contient la plaque V-cut.
 - `docs/gabarit-1-1.pdf` : à imprimer à 100 % pour poser un module dessus et vérifier les trous.
 - `gen/design.py` décrit tout : grille, broches, trous, nets. `gen/build.py` dessine la carte, Freerouting la route, et `gen/verify.py` la contrôle. `gen/panel.py` fait la plaque, `gen/fab.sh` les fichiers.
 - Pour tout refaire : `make` (KiCad 9, Java, Freerouting). Pour un simple changement de sérigraphie : `make finish panel check fab`.
 
 ## Vérifications
 
-- DRC KiCad : 0 violation et 0 connexion manquante, sur la barrette comme sur la plaque. Règles calées sur JLCPCB : 0,11 mm entre pistes (minimum JLCPCB 0,10 mm), pistes de 0,15 mm, 0,25 mm entre trous de vias (minimum 0,2 mm), cuivre à 0,4 mm du bord (V-cut).
+- DRC KiCad : 0 violation et 0 connexion manquante, sur la barrette comme sur la plaque. Règles calées sur JLCPCB : 0,11 mm entre pistes (minimum JLCPCB 0,10 mm), pistes de 0,15 mm, 0,25 mm entre trous de vias (minimum 0,2 mm), cuivre à 0,4 mm du bord (assez pour un bord fraisé comme pour un V-cut).
 - `gen/verify.py` refait la liste de chaque trou et de chaque broche à partir de `design.py` et la compare à la carte. Il contrôle aussi le damier et l'absence de position de cavalier alimentation↔GPIO. Il a été testé en modifiant volontairement des nets.
 - Non vérifié physiquement : la carte n'est pas encore fabriquée. Avant de commander, imprime le gabarit et pose un module dessus.

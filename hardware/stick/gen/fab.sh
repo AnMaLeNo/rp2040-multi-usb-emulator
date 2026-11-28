@@ -1,8 +1,9 @@
 #!/bin/sh
 # fab.sh -- fabrication files for JLCPCB
-#   fab/stick-panel-gerbers.zip   4 sticks on one 91.4 x 99.7 mm panel, V-cut
-#                                 (the one to order: 5 panels = 20 sticks)
-#   fab/stick-gerbers.zip         one stick alone (5 pieces = 5 sticks)
+#   fab/stick-gerbers.zip         one stick: the one to order, "Single PCB",
+#                                 quantity 20 (delivered cut apart)
+#   fab/stick-panel-gerbers.zip   option: 4 sticks on one 91.4 x 99.7 mm
+#                                 panel with V-cuts, to snap apart by hand
 #   docs/render-*.png             pictures; docs/gabarit-1-1.pdf 1:1 print
 set -e
 cd "$(dirname "$0")/.."
